@@ -1,6 +1,6 @@
 # Xiaoba 环境引擎 v2.2.4
 
-[![build](https://github.com/REPO_OWNER/xiaoba-engine/actions/workflows/build.yml/badge.svg)](https://github.com/REPO_OWNER/xiaoba-engine/actions/workflows/build.yml)
+[![build](https://github.com/gaohaibin520/xiaoba-engine/actions/workflows/build.yml/badge.svg)](https://github.com/gaohaibin520/xiaoba-engine/actions/workflows/build.yml)
 [![license](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![platform](https://img.shields.io/badge/platform-Android%2012%2B%20arm64-green.svg)](#支持的设备)
 [![size](https://img.shields.io/badge/binary-459%20KB-lightgrey.svg)](#为什么是这套设计)
