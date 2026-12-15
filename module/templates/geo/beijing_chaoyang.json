@@ -1,0 +1,11 @@
+{
+  "geoId": "beijing_chaoyang",
+  "lat": 39.9219, "lng": 116.4431,
+  "accuracy": 10.0, "altitude": 43.0,
+  "city": "北京", "district": "朝阳区",
+  "wifi": [
+    {"ssid": "ChinaNet-CY-5G", "bssid": "b0:75:0d:aa:12:01", "level": -49},
+    {"ssid": "CMCC-CY",        "bssid": "f4:ee:14:22:33:02", "level": -58}
+  ],
+  "cell": [{"mcc": 460, "mnc": 1, "lac": 21801, "cid": 5120233}]
+}

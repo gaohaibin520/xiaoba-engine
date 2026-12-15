@@ -1,0 +1,11 @@
+{
+  "geoId": "hangzhou_xihu",
+  "lat": 30.2590, "lng": 120.1300,
+  "accuracy": 12.0, "altitude": 8.0,
+  "city": "杭州", "district": "西湖区",
+  "wifi": [
+    {"ssid": "CMCC-Xihu-5G", "bssid": "3c:cd:5d:1a:2b:01", "level": -52},
+    {"ssid": "ChinaNet-xh",  "bssid": "8c:be:be:33:11:02", "level": -61}
+  ],
+  "cell": [{"mcc": 460, "mnc": 0, "lac": 41224, "cid": 2130451}]
+}

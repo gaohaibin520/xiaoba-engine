@@ -1,0 +1,2 @@
+{ "proxyId": "sample_http", "type": "http", "host": "127.0.0.1", "port": "7893",
+  "note": "示例：把 port 换成你的本地透明代理监听端口" }

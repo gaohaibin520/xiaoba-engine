@@ -1,0 +1,36 @@
+# 全部文本文件强制 LF。
+# 为什么必须这样：安卓上的 mksh 遇到 CRLF 的脚本会报
+#   "syntax error: unexpected '('" 或者 "$'\r': not found"
+# 模块的 customize.sh / service.sh / action.sh 在设备上跑，绝对不能带 CR。
+* text=auto eol=lf
+
+# 明确列出设备上要执行的脚本
+*.sh        text eol=lf
+*.prop      text eol=lf
+*.md        text eol=lf
+*.c         text eol=lf
+*.h         text eol=lf
+*.py        text eol=lf
+*.json      text eol=lf
+*.html      text eol=lf
+*.yml       text eol=lf
+*.yaml      text eol=lf
+*.txt       text eol=lf
+
+# 没有扩展名的脚本也要 LF
+update-binary   text eol=lf
+updater-script  text eol=lf
+customize.sh    text eol=lf
+service.sh      text eol=lf
+action.sh       text eol=lf
+post-fs-data.sh text eol=lf
+install.sh      text eol=lf
+
+# 二进制文件不做换行转换
+*.png       binary
+*.jpg       binary
+*.zip       binary
+*.a         binary
+*.so        binary
+xiaoba-daemon  binary
+xiaoba-cli     binary

@@ -1,0 +1,33 @@
+#!/sbin/sh
+#################
+#  Xiaoba 引擎模块安装入口
+#  兼容 Magisk / KernelSU
+#################
+umask 022
+
+OUTFD=$2
+ZIPFILE=$3
+
+# MODPATH 可能已由框架设置，也可能没有
+[ -z "$MODPATH" ] && MODPATH="$1"
+
+ui_print() {
+  if [ -n "$OUTFD" ] && [ -e "/proc/self/fd/$OUTFD" ]; then
+    echo -e "ui_print $1\nui_print" >> "/proc/self/fd/$OUTFD"
+  else
+    echo "$1"
+  fi
+}
+
+# 解压（跳过 META-INF）
+unzip -o "$ZIPFILE" -x 'META-INF/*' -d "$MODPATH" >&2
+
+# 执行安装逻辑
+if [ -f "$MODPATH/customize.sh" ]; then
+  # 用 sh 执行（不用 source），避免函数/变量作用域问题
+  MODPATH="$MODPATH" OUTFD="$OUTFD" sh "$MODPATH/customize.sh"
+else
+  ui_print "! customize.sh 缺失，安装中止"
+fi
+
+exit 0

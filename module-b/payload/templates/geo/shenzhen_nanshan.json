@@ -1,0 +1,11 @@
+{
+  "geoId": "shenzhen_nanshan",
+  "lat": 22.5333, "lng": 113.9300,
+  "accuracy": 9.0, "altitude": 15.0,
+  "city": "深圳", "district": "南山区",
+  "wifi": [
+    {"ssid": "TP-LINK_5G_NS", "bssid": "1c:bd:b9:44:55:01", "level": -47},
+    {"ssid": "ChinaNet-NS",   "bssid": "9c:a6:15:66:77:02", "level": -60}
+  ],
+  "cell": [{"mcc": 460, "mnc": 3, "lac": 30512, "cid": 8810455}]
+}

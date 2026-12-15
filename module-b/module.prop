@@ -1,0 +1,6 @@
+id=xiaoba_engine
+name=Xiaoba 环境引擎
+version=2.2.4
+versionCode=20204
+author=xiaoba
+description=带完整界面的多环境引擎。点模块卡片上的【操作】按钮直接打开操作界面：选 App → 新建干净环境 → 登录后保存 → 一键切换账号。v2.2.4 新增：高德地图拖拽选点（任意位置新建定位，自动反查地址）、代理在线填写（本机端口/远端地址/账号密码，带端口探测）。各环境独立指纹，IMEI/MAC/AndroidID/Serial 全部真随机。支持开机自启。零挂载、不改系统属性。

@@ -1,0 +1,1294 @@
+<!DOCTYPE html>
+<html lang="zh"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Xiaoba 环境引擎</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+:root{--bg:#0b0d12;--card:#141821;--card2:#1a1f2b;--line:#242c3b;--tx:#e6e9ef;
+--mut:#7d8698;--blue:#3b82f6;--grn:#22c55e;--amb:#f59e0b;--red:#ef4444}
+body{font:14px/1.55 -apple-system,system-ui,'PingFang SC','Noto Sans SC',sans-serif;
+background:var(--bg);color:var(--tx);padding:0 0 88px;overscroll-behavior:none}
+.hd{position:sticky;top:0;z-index:20;background:rgba(11,13,18,.94);
+backdrop-filter:blur(12px);border-bottom:1px solid var(--line);padding:12px 16px}
+.hd h1{font-size:16px;font-weight:600;display:flex;align-items:center;gap:8px}
+.dot{width:8px;height:8px;border-radius:50%;background:#39404f;flex:0 0 auto;transition:.2s}
+.dot.on{background:var(--grn);box-shadow:0 0 10px var(--grn)}
+.dot.err{background:var(--red);box-shadow:0 0 10px var(--red)}
+.sub{color:var(--mut);font-size:11.5px;margin-top:3px;display:flex;gap:10px;flex-wrap:wrap}
+.sub span{white-space:nowrap}
+.wrap{padding:14px 16px}
+.search{display:flex;gap:8px;margin-bottom:12px}
+input,select,textarea{background:var(--card2);border:1px solid var(--line);color:var(--tx);
+padding:10px 12px;border-radius:10px;font:inherit;font-size:13.5px;width:100%;outline:none}
+input:focus,select:focus{border-color:var(--blue)}
+input::placeholder{color:#4d566b}
+button{background:var(--blue);border:0;color:#fff;padding:10px 15px;border-radius:10px;
+font:inherit;font-size:13.5px;font-weight:500;cursor:pointer;white-space:nowrap;
+transition:transform .08s,opacity .15s}
+button:active{transform:scale(.97);opacity:.85}
+button.g{background:var(--card2);border:1px solid var(--line);color:#c3cad8}
+button.d{background:#3a1620;border:1px solid #5e2434;color:#f87171}
+button.sm{padding:7px 11px;font-size:12.5px;border-radius:9px}
+.chips{display:flex;gap:7px;overflow-x:auto;padding-bottom:2px;margin-bottom:12px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{background:var(--card2);border:1px solid var(--line);color:var(--mut);
+padding:6px 12px;border-radius:20px;font-size:12.5px;white-space:nowrap;cursor:pointer;flex:0 0 auto}
+.chip.on{background:#16233c;border-color:var(--blue);color:#93c5fd}
+.item{background:var(--card);border:1px solid var(--line);border-radius:13px;
+padding:13px;margin-bottom:9px;display:flex;align-items:center;gap:12px;cursor:pointer;
+transition:border-color .15s}
+.item:active{border-color:#3a465c}
+.ico{width:40px;height:40px;border-radius:11px;flex:0 0 auto;display:flex;
+align-items:center;justify-content:center;font-size:15px;font-weight:600;color:#fff;
+background:linear-gradient(140deg,#2f3a52,#1d2433);overflow:hidden}
+.ico img{width:100%;height:100%;object-fit:cover}
+.inf{flex:1;min-width:0}
+.nm{font-size:14px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pk{font-family:ui-monospace,SFMono-Regular,monospace;font-size:11px;color:#5d6a80;
+overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:2px}
+.badge{flex:0 0 auto;font-size:11px;padding:3px 8px;border-radius:7px;
+background:#1c2331;color:#8b98ad;font-weight:500}
+.badge.on{background:#0d2e1a;color:#4ade80}
+.badge.n{background:#16233c;color:#60a5fa}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;
+padding:14px;margin-bottom:10px}
+.card.act{border-color:var(--blue);box-shadow:0 0 0 1px rgba(59,130,246,.25)}
+.row{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.tag{font-size:10.5px;padding:3px 8px;border-radius:6px;background:#1c2331;
+color:#8b98ad;font-weight:600;letter-spacing:.3px}
+.tag.ACTIVE{background:#0d2e1a;color:#4ade80}
+.tag.SNAPSHOT_READY{background:#16233c;color:#60a5fa}
+.tag.CLEAN{background:#241c2e;color:#c084fc}
+.tag.ARCHIVED{background:#2a2320;color:#d6a06a}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:12px;
+color:var(--mut);margin:9px 0 0}
+.kv b{color:#b9c2d0;font-weight:500;font-family:ui-monospace,monospace;font-size:11.5px;
+overflow:hidden;text-overflow:ellipsis}
+.acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:11px}
+.empty{text-align:center;color:#4d566b;padding:56px 20px;font-size:13px;line-height:1.9}
+.empty b{color:#7d8698;display:block;font-size:15px;margin-bottom:6px}
+.bar{position:fixed;left:0;right:0;bottom:0;z-index:30;background:rgba(17,20,27,.97);
+backdrop-filter:blur(14px);border-top:1px solid var(--line);
+padding:10px 16px calc(10px + env(safe-area-inset-bottom));display:flex;gap:9px}
+#msg{position:fixed;left:16px;right:16px;bottom:84px;z-index:40;padding:12px 15px;
+border-radius:11px;background:#16233c;color:#bfdbfe;font-size:13px;display:none;
+box-shadow:0 6px 24px rgba(0,0,0,.5);line-height:1.5}
+#msg.e{background:#3a1620;color:#fca5a5}
+#msg.s{background:#0d2e1a;color:#86efac}
+.modal{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.66);
+display:none;align-items:flex-end;backdrop-filter:blur(3px)}
+.modal.on{display:flex}
+.sheet{background:var(--card);width:100%;border-radius:18px 18px 0 0;padding:18px 16px
+calc(18px + env(safe-area-inset-bottom));max-height:86vh;overflow-y:auto;
+animation:up .22s ease-out}
+@keyframes up{from{transform:translateY(100%)}to{transform:translateY(0)}}
+.sheet h2{font-size:15px;font-weight:600;margin-bottom:14px;display:flex;
+justify-content:space-between;align-items:center}
+.close{background:none;border:0;color:var(--mut);font-size:22px;padding:0 4px;cursor:pointer}
+.fg{margin-bottom:13px}
+.fg label{display:block;font-size:11.5px;color:var(--mut);margin-bottom:6px;font-weight:500;
+letter-spacing:.3px}
+.hint{font-size:11px;color:#4d566b;margin-top:5px;line-height:1.6}
+.spin{display:inline-block;width:13px;height:13px;border:2px solid #ffffff40;
+border-top-color:#fff;border-radius:50%;animation:sp .7s linear infinite;vertical-align:-2px;margin-right:6px}
+@keyframes sp{to{transform:rotate(360deg)}}
+.mono{font-family:ui-monospace,monospace;font-size:11.5px;word-break:break-all;color:#7d8698}
+hr{border:0;border-top:1px solid var(--line);margin:13px 0}
+.fp{background:var(--card2);border-radius:11px;padding:12px;font-size:12px;line-height:1.75}
+.fp i{color:var(--mut);font-style:normal;display:inline-block;min-width:76px}
+
+/* ================= 地图选点（v2.2.4） ================= */
+/* 瓦片用高德栅格图，纯 img 拼贴，不依赖任何外部 JS 库 —— 离线环境也能开 */
+#mapWrap{position:relative;width:100%;height:min(52vh,380px);border-radius:12px;
+overflow:hidden;background:#0f1420;touch-action:none;cursor:grab;
+border:1px solid var(--line);user-select:none}
+#mapWrap.drag{cursor:grabbing}
+.tile{position:absolute;width:256px;height:256px;left:0;top:0;
+pointer-events:none;-webkit-user-drag:none}
+#pin{position:absolute;left:50%;top:50%;transform:translate(-50%,-100%);
+font-size:26px;line-height:1;pointer-events:none;
+filter:drop-shadow(0 2px 5px rgba(0,0,0,.8));z-index:5}
+#pin.cross{transform:translate(-50%,-50%);font-size:12px;color:#3b82f6;
+filter:drop-shadow(0 0 5px rgba(59,130,246,.9))}
+.mbox{position:relative}
+.mtools{position:absolute;right:10px;top:10px;display:flex;flex-direction:column;gap:7px;z-index:6}
+.mtools button{width:38px;height:38px;padding:0;border-radius:10px;background:rgba(20,24,33,.9);
+border:1px solid var(--line);color:#c3cad8;font-size:17px;line-height:1;backdrop-filter:blur(6px)}
+.mtools button:disabled{opacity:.35}
+.mcoord{position:absolute;left:10px;bottom:10px;z-index:6;background:rgba(20,24,33,.92);
+border:1px solid var(--line);border-radius:9px;padding:6px 10px;font-size:11px;
+font-family:ui-monospace,monospace;color:#8fa0bb;backdrop-filter:blur(6px);max-width:calc(100% - 20px);
+overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mattrib{position:absolute;right:10px;bottom:10px;z-index:6;font-size:9.5px;
+color:#5d6a80;background:rgba(11,13,18,.75);padding:2px 6px;border-radius:5px}
+.msrc{position:absolute;left:10px;top:10px;z-index:6;font-size:10.5px;
+color:#8fa0bb;background:rgba(11,13,18,.8);padding:3px 8px;border-radius:6px;
+border:1px solid var(--line)}
+.menu{display:flex;gap:6px;margin:11px 0 0;flex-wrap:wrap}
+.menu button{flex:1;min-width:96px}
+.geolist{margin-top:11px;max-height:150px;overflow-y:auto}
+.georow{display:flex;align-items:center;gap:9px;padding:8px 0;
+border-bottom:1px solid var(--line);font-size:12.5px}
+.georow:last-child{border-bottom:0}
+.georow .g1{flex:1;min-width:0}
+.georow .g1 b{display:block;font-weight:500;overflow:hidden;
+text-overflow:ellipsis;white-space:nowrap}
+.georow .g1 span{color:#5d6a80;font-size:10.5px;font-family:ui-monospace,monospace}
+.georow .g2{display:flex;gap:5px;flex:0 0 auto}
+.yes{color:#4ade80}
+.no{color:#f87171}
+
+/* ================= 地图选点（v2.2.4） ================= */
+/* 瓦片用高德栅格图，纯 img 拼贴，不依赖任何外部 JS 库 —— 离线环境也能开 */
+#mapWrap{position:relative;width:100%;height:min(52vh,380px);border-radius:12px;
+overflow:hidden;background:#0f1420;touch-action:none;cursor:grab;
+border:1px solid var(--line);user-select:none}
+#mapWrap.drag{cursor:grabbing}
+.tile{position:absolute;width:256px;height:256px;left:0;top:0;
+pointer-events:none;-webkit-user-drag:none}
+#pin{position:absolute;left:50%;top:50%;transform:translate(-50%,-100%);
+font-size:26px;line-height:1;pointer-events:none;
+filter:drop-shadow(0 2px 5px rgba(0,0,0,.8));z-index:5}
+#pin.cross{transform:translate(-50%,-50%);font-size:12px;color:#3b82f6;
+filter:drop-shadow(0 0 5px rgba(59,130,246,.9))}
+.mbox{position:relative}
+.mtools{position:absolute;right:10px;top:10px;display:flex;flex-direction:column;gap:7px;z-index:6}
+.mtools button{width:38px;height:38px;padding:0;border-radius:10px;background:rgba(20,24,33,.9);
+border:1px solid var(--line);color:#c3cad8;font-size:17px;line-height:1;backdrop-filter:blur(6px)}
+.mtools button:disabled{opacity:.35}
+.mcoord{position:absolute;left:10px;bottom:10px;z-index:6;background:rgba(20,24,33,.92);
+border:1px solid var(--line);border-radius:9px;padding:6px 10px;font-size:11px;
+font-family:ui-monospace,monospace;color:#8fa0bb;backdrop-filter:blur(6px);max-width:calc(100% - 20px);
+overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mattrib{position:absolute;right:10px;bottom:10px;z-index:6;font-size:9.5px;
+color:#5d6a80;background:rgba(11,13,18,.75);padding:2px 6px;border-radius:5px}
+.msrc{position:absolute;left:10px;top:10px;z-index:6;font-size:10.5px;
+color:#8fa0bb;background:rgba(11,13,18,.8);padding:3px 8px;border-radius:6px;
+border:1px solid var(--line)}
+.menu{display:flex;gap:6px;margin:11px 0 0;flex-wrap:wrap}
+.menu button{flex:1;min-width:96px}
+.geolist{margin-top:11px;max-height:150px;overflow-y:auto}
+.georow{display:flex;align-items:center;gap:9px;padding:8px 0;
+border-bottom:1px solid var(--line);font-size:12.5px}
+.georow:last-child{border-bottom:0}
+.georow .g1{flex:1;min-width:0}
+.georow .g1 b{display:block;font-weight:500;overflow:hidden;
+text-overflow:ellipsis;white-space:nowrap}
+.georow .g1 span{color:#5d6a80;font-size:10.5px;font-family:ui-monospace,monospace}
+.georow .g2{display:flex;gap:5px;flex:0 0 auto}
+.yes{color:#4ade80}
+.no{color:#f87171}
+</style></head>
+<body>
+
+<div class="hd">
+  <h1><span class="dot" id="dot"></span><span id="title">Xiaoba 环境引擎</span></h1>
+  <div class="sub" id="sub">连接中...</div>
+</div>
+
+<div id="view" class="wrap"></div>
+
+<div class="bar" id="bar"></div>
+<div id="msg"></div>
+
+<div class="modal" id="modal" onclick="if(event.target===this)closeSheet()">
+  <div class="sheet" id="sheet"></div>
+</div>
+
+<script>
+const A='/api';
+let T=null, APPS=[], APPS_LOADED=false, CUR=null, TAB='apps';
+let FPTPL=[], GEOS=[], PROXIES=[], DEV=null;
+
+/* ---------- 基础 ---------- */
+function msg(t,cls){const m=document.getElementById('msg');
+m.textContent=t;m.className=cls||'';m.style.display='block';
+clearTimeout(T);T=setTimeout(()=>m.style.display='none',4200)}
+async function api(p,o){try{const r=await fetch(A+p,o);return await r.json()}
+catch(e){return{ok:false,message:'网络错误 '+e.message}}}
+async function post(p,b){return api(p,{method:'POST',
+headers:{'Content-Type':'application/json'},body:JSON.stringify(b||{})})}
+function esc(s){return String(s==null?'':s).replace(/[<>&"']/g,
+c=>({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;',"'":'&#39;'}[c]))}
+function hue(s){let h=0;for(let i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))>>>0;
+return['#3b82f6','#8b5cf6','#ec4899','#f59e0b','#10b981','#06b6d4','#f43f5e','#6366f1'][h%8]}
+function initial(s){const p=s.split('.').pop()||s;return p.slice(0,1).toUpperCase()}
+
+/* ---------- 弹层 ---------- */
+function openSheet(html){document.getElementById('sheet').innerHTML=html;
+document.getElementById('modal').classList.add('on')}
+function closeSheet(){document.getElementById('modal').classList.remove('on')}
+
+/* ---------- 心跳 ---------- */
+async function ping(){
+  const d=await api('/ping');
+  const dot=document.getElementById('dot'), sub=document.getElementById('sub');
+  if(d.ok){
+    dot.className='dot on';
+    sub.innerHTML='<span>引擎在线 v'+esc(d.version)+'</span><span>PID '+d.pid+'</span>'
+      +'<span>App '+(APPS.length||'…')+'</span>'
+      +(DEV?'<span>'+esc(DEV.brand)+' '+esc(DEV.model)+'</span>':'');
+  }else{dot.className='dot err';sub.textContent='引擎离线'}
+}
+
+/* ---------- 路由 ---------- */
+async function go(tab,arg){
+  TAB=tab; CUR=arg||CUR;
+  if(tab==='apps') return viewApps();
+  if(tab==='envs') return viewEnvs(CUR);
+  if(tab==='detail') return viewDetail(CUR);
+}
+
+/* ===== 视图 1：App 列表 ===== */
+async function viewApps(){
+  document.getElementById('title').textContent='选择 App';
+  document.getElementById('bar').innerHTML=
+    '<input id=q placeholder="搜索 App 名称或包名" style="flex:1" oninput="renderApps()">'+
+    '<button class="g" onclick="loadApps(true)">刷新</button>';
+  document.getElementById('view').innerHTML='<div class="empty"><span class="spin"></span>读取已安装 App…</div>';
+  if(!APPS_LOADED) await loadApps();
+  renderApps();
+}
+
+async function loadApps(force){
+  if(APPS_LOADED && !force) return;
+  const d=await api('/apps?userOnly=1&size=2000');
+  if(d.ok){APPS=d.items||[];APPS_LOADED=true}
+  else msg('读取 App 列表失败：'+(d.message||d.error),'e');
+}
+
+let APP_FILTER=0;
+function renderApps(){
+  const q=(document.getElementById('q')?.value||'').trim().toLowerCase();
+  let list=APPS.filter(a=>{
+    if(APP_FILTER===1 && !a.envCount) return false;
+    if(!q) return true;
+    return a.pkg.toLowerCase().includes(q)||(a.label||'').toLowerCase().includes(q);
+  });
+  const withEnv=APPS.filter(a=>a.envCount>0).length;
+  const chips=
+    '<div class="chips">'+
+    '<div class="chip '+(APP_FILTER===0?'on':'')+'" onclick="APP_FILTER=0;renderApps()">全部 '+APPS.length+'</div>'+
+    '<div class="chip '+(APP_FILTER===1?'on':'')+'" onclick="APP_FILTER=1;renderApps()">已有环境 '+withEnv+'</div>'+
+    '</div>';
+  const body=list.length?list.map(a=>{
+    const c=hue(a.pkg);
+    return '<div class="item" onclick="go(\'envs\',\''+esc(a.pkg)+'\')">'+
+      '<div class="ico" style="background:'+c+'22;color:'+c+'">'+initial(a.pkg)+'</div>'+
+      '<div class="inf"><div class="nm">'+esc(a.label||a.pkg)+'</div>'+
+      '<div class="pk">'+esc(a.pkg)+'</div></div>'+
+      (a.envCount?'<span class="badge on">'+a.envCount+' 个环境</span>'
+                :'<span class="badge">未建</span>')+
+      '</div>'
+  }).join(''):'<div class="empty"><b>没有匹配的 App</b>换个关键词试试</div>';
+  document.getElementById('view').innerHTML=chips+body;
+  ping();
+}
+
+/* ===== 视图 2：某个 App 下的环境列表 ===== */
+async function viewEnvs(pkg){
+  const app=APPS.find(a=>a.pkg===pkg)||{pkg,label:pkg};
+  document.getElementById('title').textContent=app.label||pkg;
+  document.getElementById('bar').innerHTML=
+    '<button class="g" onclick="go(\'apps\')">← 返回</button>'+
+    '<button style="flex:1" onclick="newEnv(\''+esc(pkg)+'\')">＋ 新建环境</button>'+
+    '<button class="g" onclick="go(\'envs\',\''+esc(pkg)+'\')">刷新</button>';
+  document.getElementById('view').innerHTML='<div class="empty"><span class="spin"></span>加载环境…</div>';
+
+  const d=await api('/envs?pkg='+encodeURIComponent(pkg)+'&size=500');
+  if(!d.ok){document.getElementById('view').innerHTML=
+    '<div class="empty"><b>加载失败</b>'+esc(d.message||d.error)+'</div>';return}
+
+  if(!d.items.length){
+    document.getElementById('view').innerHTML=
+      '<div class="empty"><b>还没有环境</b>'+
+      '这个 App 还没建过环境。<br>点下方「新建环境」创建第一个干净环境，<br>'+
+      '登录后回来保存，就能反复切换账号。</div>';
+    return;
+  }
+  document.getElementById('view').innerHTML=d.items.map(e=>{
+    const cls=e.state==='ACTIVE'?'card act':'card';
+    const t=e.createdAt?new Date(e.createdAt*1000).toLocaleString('zh-CN',
+      {month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}):'';
+    return '<div class="'+cls+'">'+
+      '<div class="row"><div style="min-width:0">'+
+        '<div class="nm">'+esc(e.note||('环境 '+e.envId.slice(-6)))+'</div>'+
+        '<div class="pk">'+esc(e.envId)+'</div>'+
+      '</div><span class="tag '+esc(e.state)+'">'+esc(e.state)+'</span></div>'+
+      '<div class="kv">'+
+        '<span>机型</span><b>'+esc(e.model||e.fpId)+'</b>'+
+        '<span>定位</span><b>'+esc(e.geoId)+'</b>'+
+        '<span>代理</span><b>'+esc(e.proxyId)+'</b>'+
+        '<span>数据</span><b>'+e.snapCount+' 份 · '+t+'</b>'+
+      '</div>'+
+      '<div class="acts">'+
+        '<button class="sm" onclick="doActivate(\''+esc(e.envId)+'\')">切换到此环境</button>'+
+        '<button class="sm g" onclick="doSnapshot(\''+esc(e.envId)+'\')">保存当前</button>'+
+        '<button class="sm g" onclick="go(\'detail\',\''+esc(e.envId)+'\')">详情</button>'+
+        '<button class="sm d" onclick="doDelete(\''+esc(e.envId)+'\','+(e.state==='ACTIVE'?'true':'false')+')">删除</button>'+
+      '</div></div>'
+  }).join('');
+}
+
+/* ===== 视图 3：环境详情 ===== */
+async function viewDetail(envId){
+  document.getElementById('title').textContent='环境详情';
+  document.getElementById('bar').innerHTML=
+    '<button class="g" onclick="go(\'envs\',\''+esc(CUR_PKG||'')+'\')">← 返回</button>';
+  if(!envId){document.getElementById('view').innerHTML=
+    '<div class="empty">未指定环境</div>';return}
+  document.getElementById('view').innerHTML='<div class="empty"><span class="spin"></span>读取…</div>';
+
+  const d=await api('/env?envId='+encodeURIComponent(envId));
+  if(!d.ok){document.getElementById('view').innerHTML=
+    '<div class="empty"><b>读取失败</b>'+esc(d.message||d.error)+'</div>';return}
+  const e=d.env;
+  CUR_PKG=e.pkg;
+  const fps=e.snapshots||[];
+  const fp=e.fp;          // 本环境自己的指纹（后端 env_get 已改为返回这份）
+  const isAct=!!e.isActive;
+
+  let fpHtml='<div class="hint">这个环境还没有指纹文件。切到本环境时会自动生成。</div>';
+  if(fp&&fp.build){
+    const b=fp.build,n=fp.net||{},r=fp.radio||{},s=fp.screen||{};
+    fpHtml='<div class="fp">'+
+      '<i>机型</i>'+esc(fp.modelAlias||b.MODEL)+(fp.modelAlias&&fp.modelKey?' <span style="opacity:.6">('+esc(fp.modelKey)+')</span>':'')+'<br>'+
+      '<i>品牌</i>'+esc(b.BRAND)+' / '+esc(b.MANUFACTURER)+'<br>'+
+      '<i>设备代号</i>'+esc(b.DEVICE)+'<br>'+
+      '<i>Android</i>'+esc(b.SDK)+' 屏 '+esc(s.width)+'×'+esc(s.height)+' @'+esc(s.dpi)+'dpi<br>'+
+      '<i>IMEI</i>'+esc(r.imei)+'<br>'+
+      '<i>WiFi MAC</i>'+esc(n.wlanMac)+'<br>'+
+      '<i>AndroidID</i>'+esc(n.androidId)+'<br>'+
+      '<i>Serial</i>'+esc(n.serial)+'<br>'+
+      '<i>指纹串</i><span class="mono">'+esc(b.FINGERPRINT)+'</span>'+
+      '</div>';
+  }
+
+  document.getElementById('view').innerHTML=
+    '<div class="card"><div class="row"><div style="min-width:0">'+
+      '<div class="nm">'+esc(e.label||e.pkg)+'</div>'+
+      '<div class="pk">'+esc(e.pkg)+'</div></div>'+
+      '<span class="tag '+esc(isAct?'ACTIVE':e.state)+'">'+esc(isAct?'ACTIVE':e.state)+'</span></div>'+
+      '<div class="kv">'+
+        '<span>环境 ID</span><b>'+esc(e.envId)+'</b>'+
+        '<span>指纹 ID</span><b>'+esc(e.fpId)+'</b>'+
+        '<span>定位</span><b>'+esc(e.geoId)+'</b>'+
+        '<span>代理</span><b>'+esc(e.proxyId)+'</b>'+
+      '</div>'+
+      '<div class="acts">'+
+        '<button class="sm" onclick="doActivate(\''+esc(e.envId)+'\')">切换</button>'+
+        '<button class="sm g" onclick="doSnapshot(\''+esc(e.envId)+'\')">保存</button>'+
+        '<button class="sm g" onclick="editEnv(\''+esc(e.envId)+'\')">改备注/定位</button>'+
+        '<button class="sm g" onclick="doClone(\''+esc(e.envId)+'\')">复制</button>'+
+        '<button class="sm g" onclick="fpResetEnv(\''+esc(e.envId)+'\')">换指纹</button>'+
+        '<button class="sm d" onclick="doDelete(\''+esc(e.envId)+'\','+(isAct?'true':'false')+')">删除</button>'+
+      '</div></div>'+
+    '<div class="card"><div class="nm" style="margin-bottom:6px">'+(isAct?'当前生效指纹':'本环境指纹')+
+      (isAct?' <span style="color:#3ddc84;font-size:11px">● 生效中</span>':'')+'</div>'+
+      fpHtml+'</div>'+
+    '<div class="card"><div class="nm" style="margin-bottom:8px">数据快照 '+fps.length+' 份</div>'+
+      (fps.length?fps.map(s=>'<div class="mono" style="padding:5px 0;border-bottom:1px solid #1d2331">'+
+        esc(s.id)+' · level '+s.level+' · '+
+        new Date(s.ts*1000).toLocaleString('zh-CN')+'</div>').join('')
+      :'<div class="hint">还没有快照。切到本环境 → 登录 → 点「保存」。</div>')+
+      '</div>';
+}
+
+/* ================================================================
+ * 地图选点（v2.2.4）
+ * ================================================================
+ * 为什么自己拼瓦片，不引 Leaflet / OpenLayers：
+ *   这两个库要走 CDN，离线环境（内网 / 飞行模式 / 代理断流）直接白板。
+ *   这里只用 <img> 拼贴，几十行就够，没有任何网络依赖以外的东西。
+ *
+ * 坐标系：高德瓦片是 GCJ-02（火星坐标）。用户在地图上点的位置本身就是
+ *   GCJ-02，而系统 GPS / LSPosed 注入用的也是 GCJ-02 那一套，
+ *   所以【不做】WGS84 转换 —— 转一次反而会漂移 300~700 米。
+ *   如果用户手输 WGS84 经纬度，用 wgs2gcj() 转进来。
+ *
+ * 瓦片地址：webrd0{1-4}.is.autonavi.com，style=8 是路网+注记的栅格图。
+ *   4 个域名轮换，分散并发，单域名限流也不至于整块空白。
+ * ================================================================ */
+
+const MAP = {
+  lat: 39.9087, lng: 116.3975,   // 当前中心（GCJ-02）
+  z: 15,
+  tileSize: 256,
+  ok: false,      // 瓦片是否成功加载过（决定是否提示手动输坐标）
+  moveCount: 0
+};
+
+const MAP_SRC = [
+  'https://webrd01.is.autonavi.com/appmaptile?lang=zh_cn&size=1&scale=1&style=8',
+  'https://webrd02.is.autonavi.com/appmaptile?lang=zh_cn&size=1&scale=1&style=8',
+  'https://webrd03.is.autonavi.com/appmaptile?lang=zh_cn&size=1&scale=1&style=8',
+  'https://webrd04.is.autonavi.com/appmaptile?lang=zh_cn&size=1&scale=1&style=8'
+];
+
+/* --- 经纬度 <-> 瓦片坐标（Web Mercator）--- */
+function lngToTileX(lng, z) {
+  return (lng + 180) / 360 * Math.pow(2, z);
+}
+function latToTileY(lat, z) {
+  const r = lat * Math.PI / 180;
+  return (1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2 * Math.pow(2, z);
+}
+function tileXToLng(x, z) {
+  return x / Math.pow(2, z) * 360 - 180;
+}
+function tileYToLat(y, z) {
+  const n = Math.PI - 2 * Math.PI * y / Math.pow(2, z);
+  return 180 / Math.PI * Math.atan(0.5 * (Math.exp(n) - Math.exp(-n)));
+}
+
+/* --- 拾取当前中心点（地图正中央那个 pin 下面是精确坐标）--- */
+function mapCenter() {
+  const ts = MAP.tileSize;
+  const cx = lngToTileX(MAP.lng, MAP.z);
+  const cy = latToTileY(MAP.lat, MAP.z);
+  return {
+    lng: tileXToLng(cx, MAP.z),
+    lat: tileYToLat(cy, MAP.z)
+  };
+}
+
+/* --- 渲染：算出视口需要哪些瓦片，按需创建 img，滚出视口的复用 --- */
+function renderMap() {
+  const wrap = document.getElementById('mapWrap');
+  if (!wrap) return;
+  const W = wrap.clientWidth, H = wrap.clientHeight;
+  const ts = MAP.tileSize;
+  const cx = lngToTileX(MAP.lng, MAP.z);   // 中心在「瓦片坐标系」里的浮点位置
+  const cy = latToTileY(MAP.lat, MAP.z);
+  const n = Math.pow(2, MAP.z);            // 该层级总瓦片数
+
+  // 视口左上角对应的瓦片坐标
+  const left = cx - W / (2 * ts);
+  const top  = cy - H / (2 * ts);
+  const x0 = Math.floor(left), y0 = Math.floor(top);
+  const cols = Math.ceil(W / ts) + 2;
+  const rows = Math.ceil(H / ts) + 2;
+
+  // 收集需要的 key，顺手回收不再需要的 img
+  const need = new Set();
+  const frag = [];
+  for (let dy = 0; dy < rows; dy++) {
+    for (let dx = 0; dx < cols; dx++) {
+      const tx = x0 + dx, ty = y0 + dy;
+      if (ty < 0 || ty >= n) continue;                 // 纵向越界（南北极之外）
+      const wx = ((tx % n) + n) % n;                   // 横向环绕
+      const key = MAP.z + '/' + wx + '/' + ty;
+      need.add(key);
+      const px = (tx - left) * ts;
+      const py = (ty - top) * ts;
+      const el = mapTileEl(key, wx, ty);
+      el.style.transform = 'translate(' + px.toFixed(1) + 'px,' + py.toFixed(1) + 'px)';
+      if (!el.parentNode) frag.push(el);
+    }
+  }
+  // 清掉不用的
+  const kids = wrap.querySelectorAll('.tile');
+  for (let i = 0; i < kids.length; i++) {
+    const k = kids[i].dataset.key;
+    if (k && !need.has(k) && kids[i].dataset.pending !== '1') {
+      kids[i].remove();
+    }
+  }
+  frag.forEach(el => wrap.insertBefore(el, document.getElementById('pin')));
+
+  // 中心坐标显示
+  const c = mapCenter();
+  const co = document.getElementById('mcoord');
+  if (co) {
+    co.textContent = '中心 ' + c.lat.toFixed(6) + ', ' + c.lng.toFixed(6) +
+                     '  ·  L' + MAP.z;
+  }
+}
+
+/* 瓦片缓存：同一个 key 只 load 一次，DOM 复用 */
+const TILE_CACHE = new Map();
+function mapTileEl(key, tx, ty) {
+  if (TILE_CACHE.has(key)) return TILE_CACHE.get(key);
+  const img = document.createElement('img');
+  img.className = 'tile';
+  img.dataset.key = key;
+  img.dataset.pending = '1';
+  img.referrerPolicy = 'no-referrer';
+  img.decoding = 'async';
+  // 4 个域名轮换：用坐标做散列，保证同一块瓦片始终走同一域名（浏览器缓存友好）
+  const src = MAP_SRC[((tx * 7 + ty * 13) >>> 0) % MAP_SRC.length];
+  img.src = src + '&x=' + tx + '&y=' + ty + '&z=' + MAP.z;
+  img.onload = () => {
+    img.dataset.pending = '0';
+    if (!MAP.ok) {
+      MAP.ok = true;
+      const s = document.getElementById('msrc');
+      if (s) s.textContent = '高德地图 · 可拖动缩放';
+    }
+  };
+  img.onerror = () => {
+    img.dataset.pending = '0';
+    img.style.visibility = 'hidden';
+    // 全部失败才提示（避免请求过程中闪一下）
+    setTimeout(() => {
+      if (MAP.ok) return;
+      const s = document.getElementById('msrc');
+      if (s) s.textContent = '⚠ 瓦片加载失败（可能被代理拦了）· 可直接手填坐标';
+    }, 1200);
+  };
+  TILE_CACHE.set(key, img);
+  // 缓存上限：超过 240 张就丢最早的一半，防止长时间拖动内存爆掉
+  if (TILE_CACHE.size > 240) {
+    let i = 0;
+    for (const [k, el] of TILE_CACHE) {
+      if (i++ > 120) break;
+      TILE_CACHE.delete(k);
+    }
+  }
+  return img;
+}
+
+/* --- 拖拽 --- */
+function mapBind() {
+  const wrap = document.getElementById('mapWrap');
+  if (!wrap || wrap.dataset.bound === '1') return;
+  wrap.dataset.bound = '1';
+
+  let dragging = false, sx = 0, sy = 0, olat = 0, olng = 0, moved = 0;
+
+  const start = (x, y) => {
+    dragging = true; moved = 0;
+    sx = x; sy = y;
+    olat = MAP.lat; olng = MAP.lng;
+    wrap.classList.add('drag');
+  };
+  const move = (x, y) => {
+    if (!dragging) return;
+    const dx = x - sx, dy = y - sy;     // 屏幕像素位移
+    if (Math.abs(dx) > 3 || Math.abs(dy) > 3) moved = 1;
+    const ts = MAP.tileSize;
+    // 像素位移换算成瓦片坐标位移，再换算回经纬度
+    const cx = lngToTileX(olng, MAP.z) - dx / ts;
+    const cy = latToTileY(olat, MAP.z) - dy / ts;
+    MAP.lng = tileXToLng(cx, MAP.z);
+    MAP.lat = tileYToLat(cy, MAP.z);
+    renderMap();
+  };
+  const end = () => {
+    dragging = false;
+    wrap.classList.remove('drag');
+    if (moved) {
+      MAP.moveCount++;
+      // 拖完再反查地址，避免拖动过程中每帧都发请求
+      clearTimeout(MAP._geo);
+      MAP._geo = setTimeout(reverseGeocode, 420);
+    }
+  };
+
+  wrap.addEventListener('pointerdown', e => { start(e.clientX, e.clientY); });
+  wrap.addEventListener('pointermove', e => { if (dragging) { e.preventDefault(); move(e.clientX, e.clientY); } });
+  wrap.addEventListener('pointerup', end);
+  wrap.addEventListener('pointercancel', end);
+  wrap.addEventListener('pointerleave', e => { if (dragging) end(); });
+
+  // 滚轮缩放（桌面浏览器 / 部分 webview 支持）
+  wrap.addEventListener('wheel', e => {
+    e.preventDefault();
+    mapZoom(e.deltaY < 0 ? 1 : -1);
+  }, { passive: false });
+
+  // 双指捏合缩放
+  let pinch = null;
+  wrap.addEventListener('touchstart', e => {
+    if (e.touches.length === 2) {
+      pinch = Math.hypot(
+        e.touches[0].clientX - e.touches[1].clientX,
+        e.touches[0].clientY - e.touches[1].clientY);
+    }
+  }, { passive: true });
+  wrap.addEventListener('touchmove', e => {
+    if (e.touches.length === 2 && pinch) {
+      const d = Math.hypot(
+        e.touches[0].clientX - e.touches[1].clientX,
+        e.touches[0].clientY - e.touches[1].clientY);
+      if (d > pinch * 1.35) { mapZoom(1); pinch = d; }
+      else if (d < pinch * 0.72) { mapZoom(-1); pinch = d; }
+    }
+  }, { passive: true });
+  wrap.addEventListener('touchend', () => { pinch = null; }, { passive: true });
+
+  renderMap();
+}
+
+function mapZoom(delta) {
+  const nz = Math.max(4, Math.min(19, MAP.z + delta));
+  if (nz === MAP.z) return;
+  MAP.z = nz;
+  const t = document.getElementById('mzoom');
+  if (t) t.textContent = MAP.z;
+  TILE_CACHE.clear();
+  const wrap = document.getElementById('mapWrap');
+  if (wrap) [...wrap.querySelectorAll('.tile')].forEach(e => e.remove());
+  renderMap();
+  clearTimeout(MAP._geo);
+  MAP._geo = setTimeout(reverseGeocode, 500);
+}
+
+function mapGoto(lat, lng, z) {
+  MAP.lat = lat; MAP.lng = lng;
+  if (z) MAP.z = Math.max(4, Math.min(19, z));
+  const t = document.getElementById('mzoom');
+  if (t) t.textContent = MAP.z;
+  TILE_CACHE.clear();
+  const wrap = document.getElementById('mapWrap');
+  if (wrap) [...wrap.querySelectorAll('.tile')].forEach(e => e.remove());
+  renderMap();
+  clearTimeout(MAP._geo);
+  MAP._geo = setTimeout(reverseGeocode, 400);
+}
+
+/* --- 坐标转换：WGS84 → GCJ-02 ---
+ * 只在用户手填「GPS 原始坐标」时用。地图内部全是 GCJ-02。 */
+function outChina(lat, lng) {
+  return !(lng < 72.004 || lng > 137.8347 || lat < 0.8293 || lat > 55.8271);
+}
+function wgs2gcj(lat, lng) {
+  if (!outChina(lat, lng)) return { lat, lng };
+  const a = 6378245.0, ee = 0.00669342162296594323;
+  const tlat = (() => {
+    let t = -100 + 2 * (lng - 105) + 3 * (lat - 35) + 0.2 * (lat - 35) * (lat - 35)
+      + 0.1 * (lng - 105) * (lat - 35) + 0.2 * Math.sqrt(Math.abs(lng - 105));
+    t += (20 * Math.sin(6 * (lng - 105) * Math.PI) + 20 * Math.sin(2 * (lng - 105) * Math.PI)) * 2 / 3;
+    t += (20 * Math.sin((lat - 35) * Math.PI) + 40 * Math.sin((lat - 35) / 3 * Math.PI)) * 2 / 3;
+    t += (160 * Math.sin((lat - 35) / 12 * Math.PI) + 320 * Math.sin((lat - 35) * Math.PI / 30)) * 2 / 3;
+    return t;
+  })();
+  const tlng = (() => {
+    let t = 300 + (lng - 105) + 2 * (lat - 35) + 0.1 * (lng - 105) * (lng - 105)
+      + 0.1 * (lng - 105) * (lat - 35) + 0.1 * Math.sqrt(Math.abs(lng - 105));
+    t += (20 * Math.sin(6 * (lng - 105) * Math.PI) + 20 * Math.sin(2 * (lng - 105) * Math.PI)) * 2 / 3;
+    t += (20 * Math.sin((lng - 105) * Math.PI) + 40 * Math.sin((lng - 105) / 3 * Math.PI)) * 2 / 3;
+    t += (150 * Math.sin((lng - 105) / 12 * Math.PI) + 300 * Math.sin((lng - 105) / 30 * Math.PI)) * 2 / 3;
+    return t;
+  })();
+  const rad = lat / 180 * Math.PI;
+  let magic = Math.sin(rad);
+  magic = 1 - ee * magic * magic;
+  const sq = Math.sqrt(magic);
+  const dlat = (tlat * 180) / ((a * (1 - ee)) / (magic * sq) * Math.PI);
+  const dlng = (tlng * 180) / (a / sq * Math.cos(rad) * Math.PI);
+  return { lat: lat + dlat, lng: lng + dlng };
+}
+
+/* --- 反查地址：高德 regeo ---
+ * 不引 key 的公开接口有频率限制，失败就静默降级成「手填地址」，
+ * 绝不因为反查失败卡住保存流程。 */
+async function reverseGeocode() {
+  const c = mapCenter();
+  const addr = document.getElementById('g_addr');
+  if (addr && !addr.dataset.touched) {
+    addr.placeholder = '反查中… 也可直接手填';
+  }
+  try {
+    const url = 'https://restapi.amap.com/v3/geocode/regeo?location=' +
+      c.lng.toFixed(6) + ',' + c.lat.toFixed(6) + '&key=&radius=200';
+    const r = await fetch(url, { mode: 'cors' });
+    const j = await r.json();
+    const rc = j.regeocode && j.regeocode.addressComponent;
+    if (rc) {
+      const city = rc.city || rc.province || '';
+      const dist = rc.district || '';
+      const fmt = (j.regeocode.formatted_address || '');
+      if (!addr.dataset.touched && fmt) addr.value = fmt;
+      const ce = document.getElementById('g_city');
+      const de = document.getElementById('g_dist');
+      if (ce && !ce.dataset.touched) ce.value = city;
+      if (de && !de.dataset.touched) de.value = dist;
+      return;
+    }
+  } catch (e) { /* 静默 */ }
+  if (addr && !addr.dataset.touched) addr.placeholder = '反查不可用，请手填地址';
+}
+
+/* --- 选点面板 --- */
+function openGeoPicker(mode, opts) {
+  // mode: 'new'   新建定位模板
+  //       'edit'  编辑已有（opts.geo 有值）
+  //       'pick'  只挑一个现成的模板给环境用（opts.onPick 回调）
+  const isPick = mode === 'pick';
+  const g = opts && opts.geo || null;
+
+  MAP.z = 15;
+  MAP.ok = false;
+  TILE_CACHE.clear();
+  if (g && g.lat && g.lng) {
+    MAP.lat = parseFloat(g.lat);
+    MAP.lng = parseFloat(g.lng);
+  } else {
+    MAP.lat = 39.9087; MAP.lng = 116.3975;
+  }
+
+  const list = (GEOS || []).map(x =>
+    '<div class="georow">' +
+      '<div class="g1"><b>' + esc(x.name) + '</b>' +
+        '<span>' + esc(x.lat) + ', ' + esc(x.lng) +
+        (x.source === 'preset' ? ' · 预置' : '') + '</span></div>' +
+      '<div class="g2">' +
+        '<button class="sm" onclick="geoPickExisting(\'' + esc(x.geoId) + '\')">用这个</button>' +
+        (x.source === 'preset'
+          ? '<button class="sm g" onclick="geoEditExisting(\'' + esc(x.geoId) + '\')">改坐标</button>'
+          : '<button class="sm g" onclick="geoEditExisting(\'' + esc(x.geoId) + '\')">编辑</button>' +
+            '<button class="sm d" onclick="geoDel(\'' + esc(x.geoId) + '\')">删</button>') +
+      '</div></div>').join('');
+
+  const html =
+    '<h2>' + (isPick ? '选择定位' : (g ? '编辑定位' : '新建定位')) +
+      '<button class="close" onclick="closeSheet()">×</button></h2>' +
+
+    '<div class="mbox">' +
+      '<div id="mapWrap">' +
+        '<div id="pin" class="cross">✛</div>' +
+        '<div class="msrc" id="msrc">加载地图…</div>' +
+        '<div class="mcoord" id="mcoord">—</div>' +
+        '<div class="mtools">' +
+          '<button onclick="mapZoom(1)">＋</button>' +
+          '<button onclick="mapZoom(-1)">－</button>' +
+          '<button title="回到当前位置" onclick="mapHome()">⌖</button>' +
+        '</div>' +
+        '<div class="mattrib">© 高德地图</div>' +
+      '</div>' +
+      '<div class="menu">' +
+        '<button class="g" onclick="mapHome()">用我的位置</button>' +
+        '<button class="g" onclick="geoResetBeijing()">北京</button>' +
+        '<button class="g" onclick="geoResetShanghai()">上海</button>' +
+        '<button class="g" onclick="geoResetShenzhen()">深圳</button>' +
+      '</div>' +
+    '</div>' +
+
+    '<hr>' +
+    '<div class="fg"><label>地点名称</label>' +
+      '<input id="g_name" value="' + esc(g ? g.name : '') + '" placeholder="如：公司 / 家 / 星巴克（望京店）" maxlength="40"></div>' +
+    '<div class="fg"><label>地址</label>' +
+      '<input id="g_addr" value="' + esc(g ? g.address : '') + '" placeholder="拖动地图后自动反查，也可手填" maxlength="120" ' +
+      'oninput="this.dataset.touched=1"></div>' +
+    '<div style="display:flex;gap:9px">' +
+      '<div class="fg" style="flex:1"><label>精度 (米)</label>' +
+        '<input id="g_acc" value="' + esc(g ? (g.accuracy || '10') : '10') + '" inputmode="decimal"></div>' +
+      '<div class="fg" style="flex:1"><label>海拔 (米)</label>' +
+        '<input id="g_alt" value="0" inputmode="decimal"></div>' +
+    '</div>' +
+    '<div style="display:flex;gap:9px">' +
+      '<div class="fg" style="flex:1"><label>城市</label>' +
+        '<input id="g_city" value="' + esc(g ? g.city || '' : '') + '" placeholder="自动" maxlength="20" ' +
+        'oninput="this.dataset.touched=1"></div>' +
+      '<div class="fg" style="flex:1"><label>区/县</label>' +
+        '<input id="g_dist" value="' + esc(g ? g.district || '' : '') + '" placeholder="自动" maxlength="20" ' +
+        'oninput="this.dataset.touched=1"></div>' +
+    '</div>' +
+    '<div class="fg"><label>手动输入坐标（WGS-84 原始 GPS，可选）</label>' +
+      '<div style="display:flex;gap:7px">' +
+        '<input id="g_wlat" placeholder="纬度 39.9087" inputmode="decimal">' +
+        '<input id="g_wlng" placeholder="经度 116.3975" inputmode="decimal">' +
+        '<button class="g" style="flex:0 0 auto" onclick="geoApplyManual()">定位</button>' +
+      '</div>' +
+      '<div class="hint">填了会自动转换成火星坐标（GCJ-02）再跳过去。<b>地图上的点本身就是 GCJ-02</b>，直接拖地图就行，不用管这里。</div></div>' +
+
+    (isPick ? '' :
+      '<button style="width:100%;padding:13px;margin-top:4px" onclick="geoSave(\'' +
+        esc(g ? g.geoId : '') + '\')">保存定位</button>') +
+
+    '<hr><div style="font-size:11.5px;color:var(--mut);margin-bottom:7px">已有定位模板 ' +
+      (GEOS || []).length + ' 个</div>' +
+    '<div class="geolist">' + (list || '<div class="hint">还没有模板</div>') + '</div>';
+
+  SHEET_CTX = { mode, onPick: opts && opts.onPick };
+  openSheet(html);
+  setTimeout(() => { mapBind(); mapZoom(0); renderMap(); reverseGeocode(); }, 30);
+}
+
+let SHEET_CTX = null;
+
+function geoResetBeijing()  { mapGoto(39.9087, 116.3975, 15); }
+function geoResetShanghai() { mapGoto(31.2304, 121.4737, 15); }
+function geoResetShenzhen() { mapGoto(22.5333, 113.9300, 15); }
+
+/* 用自己的真实位置：只用来快速起跳，不写进模板 */
+function mapHome() {
+  if (!navigator.geolocation) { msg('这个浏览器不支持定位','e'); return }
+  msg('获取位置中…');
+  navigator.geolocation.getCurrentPosition(
+    p => {
+      const w = wgs2gcj(p.coords.latitude, p.coords.longitude);
+      mapGoto(w.lat, w.lng, 16);
+      msg('已跳到当前位置，拖地图微调到目标点','s');
+    },
+    e => msg('定位失败：' + e.message + '（可直接拖地图）', 'e'),
+    { enableHighAccuracy: true, timeout: 8000 }
+  );
+}
+
+/* 手动 WGS84 坐标 → 转 GCJ-02 → 跳过去 */
+function geoApplyManual() {
+  const la = parseFloat(document.getElementById('g_wlat').value);
+  const ln = parseFloat(document.getElementById('g_wlng').value);
+  if (!isFinite(la) || !isFinite(ln)) { msg('纬经度要填数字','e'); return }
+  if (la < -90 || la > 90 || ln < -180 || ln > 180) { msg('经纬度超出范围','e'); return }
+  const w = wgs2gcj(la, ln);
+  mapGoto(w.lat, w.lng, 16);
+  msg('已转到 GCJ-02: ' + w.lat.toFixed(5) + ', ' + w.lng.toFixed(5), 's');
+}
+
+async function geoSave(geoId) {
+  const c = mapCenter();
+  const name = document.getElementById('g_name').value.trim() ||
+               document.getElementById('g_addr').value.trim() || '未命名地点';
+  const body = {
+    geoId: geoId || '',
+    name,
+    address: document.getElementById('g_addr').value.trim(),
+    lat: c.lat.toFixed(6),
+    lng: c.lng.toFixed(6),
+    accuracy: document.getElementById('g_acc').value.trim() || '10',
+    altitude: document.getElementById('g_alt').value.trim() || '0',
+    city: document.getElementById('g_city').value.trim(),
+    district: document.getElementById('g_dist').value.trim()
+  };
+  msg('保存中…');
+  const d = await post('/geo/save', body);
+  if (!d.ok) { msg('保存失败：' + (d.message || d.error), 'e'); return }
+  await reloadGeos();
+  msg('已保存「' + name + '」 ' + c.lat.toFixed(4) + ',' + c.lng.toFixed(4), 's');
+  // 保存后：有回调就走回调（回新建环境面板），否则重开列表
+  if (GEO_PICK_BACK) {
+    const cb = GEO_PICK_BACK; GEO_PICK_BACK = null;
+    closeSheet();
+    setTimeout(() => cb(d.geoId), 60);
+  } else {
+    openGeoPicker(SHEET_CTX ? SHEET_CTX.mode : 'new', {});
+  }
+}
+
+async function reloadGeos() {
+  const d = await api('/geo/list');
+  if (d.ok) { GEOS = d.items || []; markPresets(); }
+}
+
+/* 预置的 3 个模板标记成 source=preset（后端不区分，前端靠 ID 判断） */
+function markPresets() {
+  const P = ['beijing_chaoyang', 'hangzhou_xihu', 'shenzhen_nanshan'];
+  GEOS.forEach(g => { g.source = P.includes(g.geoId) ? 'preset' : 'user'; });
+}
+
+function geoEditExisting(id) {
+  const g = GEOS.find(x => x.geoId === id);
+  if (!g) return;
+  openGeoPicker('edit', { geo: g });
+}
+
+async function geoDel(id) {
+  const g = GEOS.find(x => x.geoId === id);
+  if (!confirm('删除定位模板「' + (g ? g.name : id) + '」？\n\n已经用它的环境会被置空，切过去就没有定位。')) return;
+  const d = await post('/geo/delete', { geoId: id });
+  if (!d.ok) { msg('删除失败：' + (d.message || d.error), 'e'); return }
+  await reloadGeos();
+  msg('已删除' + (d.usedBy ? '，' + d.usedBy + ' 个环境受影响' : ''), 's');
+  openGeoPicker(SHEET_CTX ? SHEET_CTX.mode : 'new', {});
+}
+
+function geoPickExisting(id) {
+  if (SHEET_CTX && SHEET_CTX.onPick) {
+    SHEET_CTX.onPick(id);
+    closeSheet();
+  } else {
+    msg('已选 ' + id + '（在新建环境里选它才会生效）', 's');
+    closeSheet();
+  }
+}
+
+/* ================================================================
+ * 代理填写（v2.2.4）
+ * ================================================================
+ * 必须讲清楚的一件事：
+ *   net_apply 是 iptables REDIRECT 到【本机端口】。所以真正决定能不能上网的
+ *   是 localPort —— 你本机上跑的透明代理（redsocks / sing-box redirect 入站）
+ *   监听的端口。远端 host:port 只是记录，用于你自己核对和导出配置。
+ *   界面上把 localPort 放第一行并给默认 7893，就是为了不让人填错。
+ * ================================================================ */
+function openProxyEditor(idOrNull, onPick) {
+  const p = idOrNull ? (PROXIES || []).find(x => x.proxyId === idOrNull) : null;
+  const isNew = !p;
+  const t = p ? (p.type || 'http') : 'http';
+
+  const list = (PROXIES || []).map(x =>
+    '<div class="georow">' +
+      '<div class="g1"><b>' + esc(x.name) +
+        (x.type === 'direct' ? ' <span style="color:#4ade80;font-size:10px">直连</span>' : '') + '</b>' +
+        '<span>' + esc(x.type) + ' · ' +
+          (x.type === 'direct' ? '不走代理' :
+           '本地:' + esc(x.localPort || x.port || '-') +
+           (x.host ? ' / ' + esc(x.host) + ':' + esc(x.port) : '')) + '</span></div>' +
+      '<div class="g2">' +
+        '<button class="sm" onclick="proxyPick(\'' + esc(x.proxyId) + '\')">用这个</button>' +
+        (x.type === 'direct' ? '' :
+          '<button class="sm g" onclick="proxyEdit(\'' + esc(x.proxyId) + '\')">编辑</button>' +
+          '<button class="sm g" onclick="proxyTest(\'' + esc(x.proxyId) + '\')">测端口</button>') +
+        (x.proxyId === 'direct' ? '' :
+          '<button class="sm d" onclick="proxyDel(\'' + esc(x.proxyId) + '\')">删</button>') +
+      '</div></div>').join('');
+
+  const html =
+    '<h2>' + (isNew ? '新建代理' : '编辑代理') +
+      '<button class="close" onclick="closeSheet()">×</button></h2>' +
+
+    '<div class="fg"><label>本机监听端口（真正生效的就是这个）</label>' +
+      '<input id="p_local" inputmode="numeric" value="' +
+        esc(p ? (p.localPort || p.port || '7893') : '7893') + '" placeholder="7893">' +
+      '<div class="hint">App 的流量会被 <b>iptables 重定向到这个本机端口</b>。' +
+      '所以这里必须是你手机上透明代理（redsocks / sing-box / v2ray 的 redirect 入站）的监听端口。' +
+      '填错 = 这个 App 直接断网。</div></div>' +
+
+    '<div class="fg"><label>类型</label>' +
+      '<select id="p_type" onchange="proxyTypeChange()">' +
+        '<option value="http"' + (t === 'http' ? ' selected' : '') + '>HTTP / HTTPS</option>' +
+        '<option value="socks5"' + (t === 'socks5' ? ' selected' : '') + '>SOCKS5</option>' +
+        '<option value="direct"' + (t === 'direct' ? ' selected' : '') + '>直连（不走代理）</option>' +
+      '</select></div>' +
+
+    '<div id="p_remote">' +
+      '<div class="fg"><label>远端地址（仅记录，用于核对/导出）</label>' +
+        '<div style="display:flex;gap:7px">' +
+          '<input id="p_host" value="' + esc(p ? p.host || '' : '') + '" placeholder="1.2.3.4 或 proxy.example.com" maxlength="80">' +
+          '<input id="p_port" value="' + esc(p && p.type !== 'direct' ? p.port || '' : '') + '" placeholder="1080" inputmode="numeric" style="flex:0 0 96px">' +
+        '</div></div>' +
+      '<div style="display:flex;gap:9px">' +
+        '<div class="fg" style="flex:1"><label>用户名</label>' +
+          '<input id="p_user" value="' + esc(p ? p.user || '' : '') + '" placeholder="可空" maxlength="60"></div>' +
+        '<div class="fg" style="flex:1"><label>密码</label>' +
+          '<input id="p_pass" type="password" placeholder="' + (p && p.hasPass ? '已保存，留空不改' : '可空') + '" maxlength="60"></div>' +
+      '</div>' +
+      '<div class="hint">账号密码只落盘在本机 <span class="mono">/data/adb/xiaoba/proxy/</span>，不上传任何地方。' +
+      '直连模式下远端字段会被忽略。</div>' +
+    '</div>' +
+
+    '<div class="fg"><label>备注名</label>' +
+      '<input id="p_name" value="' + esc(p ? p.name : '') + '" placeholder="如：住宅IP-日本01 / 机房-新加坡" maxlength="40"></div>' +
+
+    '<button style="width:100%;padding:13px;margin-top:4px" onclick="proxySave(\'' +
+      esc(p ? p.proxyId : '') + '\')">保存代理</button>' +
+
+    '<hr><div style="font-size:11.5px;color:var(--mut);margin-bottom:7px">已有代理 ' +
+      (PROXIES || []).length + ' 个</div>' +
+    '<div class="geolist">' + (list || '<div class="hint">还没有代理</div>') + '</div>';
+
+  SHEET_CTX = { mode: 'proxy', onPick };
+  openSheet(html);
+  setTimeout(proxyTypeChange, 10);
+}
+
+function proxyTypeChange() {
+  const t = document.getElementById('p_type').value;
+  const box = document.getElementById('p_remote');
+  if (box) box.style.display = (t === 'direct') ? 'none' : 'block';
+}
+
+async function proxySave(proxyId) {
+  const type = document.getElementById('p_type').value;
+  const localPort = document.getElementById('p_local').value.trim();
+  const lp = parseInt(localPort || '0', 10);
+  if (type !== 'direct' && (!lp || lp < 1 || lp > 65535)) {
+    msg('本机监听端口要填 1-65535', 'e'); return;
+  }
+  const body = {
+    proxyId: proxyId || '',
+    name: document.getElementById('p_name').value.trim(),
+    type,
+    localPort: type === 'direct' ? 0 : lp,
+    host: document.getElementById('p_host').value.trim(),
+    port: document.getElementById('p_port').value.trim(),
+    user: document.getElementById('p_user').value.trim(),
+    pass: document.getElementById('p_pass').value
+  };
+  if (type !== 'direct' && !body.port) body.port = String(lp);   // 远端端口空着就同本地
+  msg('保存中…');
+  const d = await post('/proxy/save', body);
+  if (!d.ok) { msg('保存失败：' + (d.message || d.error), 'e'); return }
+  const r = await api('/proxy/list');
+  if (r.ok) PROXIES = r.items || [];
+  msg('已保存代理「' + (body.name || body.proxyId || '新代理') + '」', 's');
+  openProxyEditor(null, SHEET_CTX && SHEET_CTX.onPick);
+}
+
+function proxyEdit(id) { openProxyEditor(id, SHEET_CTX && SHEET_CTX.onPick); }
+
+async function proxyDel(id) {
+  const p = (PROXIES || []).find(x => x.proxyId === id);
+  if (!confirm('删除代理「' + (p ? p.name : id) + '」？\n\n用它的环境会退回直连。')) return;
+  const d = await post('/proxy/delete', { proxyId: id });
+  if (!d.ok) { msg('删除失败：' + (d.message || d.error), 'e'); return }
+  const r = await api('/proxy/list');
+  if (r.ok) PROXIES = r.items || [];
+  msg('已删除' + (d.usedBy ? '，' + d.usedBy + ' 个环境受影响' : ''), 's');
+  openProxyEditor(null, SHEET_CTX && SHEET_CTX.onPick);
+}
+
+async function proxyTest(id) {
+  msg('测试本地端口…');
+  const d = await post('/proxy/test', { proxyId: id });
+  if (!d.ok) { msg('测试失败：' + (d.message || d.error), 'e'); return }
+  msg(d.message, d.reachable ? 's' : 'e');
+}
+
+function proxyPick(id) {
+  if (SHEET_CTX && SHEET_CTX.onPick) {
+    SHEET_CTX.onPick(id);
+    closeSheet();
+  } else {
+    msg('已选 ' + id, 's');
+    closeSheet();
+  }
+}
+let CUR_PKG=null;
+
+/* ---------- 新建环境（含机型/定位/代理选择） ---------- */
+async function newEnv(pkg){
+  if(!FPTPL.length){
+    const [a,b,c]=await Promise.all([api('/fp/templates'),api('/geo/list'),api('/proxy/list')]);
+    if(a.ok) FPTPL=a.items||[];
+    if(b.ok) GEOS=b.items||[];
+    if(c.ok) PROXIES=c.items||[];
+    markPresets();
+  }
+  const app=APPS.find(x=>x.pkg===pkg);
+  const fpOpts=FPTPL.map((f,i)=>'<option value="'+esc(f.model)+'"'+(i===0?' selected':'')+'>'
+    +esc(f.name)+' ('+esc(f.brand)+' · SDK'+f.sdk+')</option>').join('');
+
+  /* 定位：下拉选已有 + 「地图选点」按钮进地图面板新建 */
+  const geoOpts='<option value="auto">随机（跟随环境）</option>'+
+    GEOS.map(g=>'<option value="'+esc(g.geoId)+'">'+esc(g.name)+
+      (g.lat?' — '+esc(g.lat)+','+esc(g.lng):'')+'</option>').join('');
+  /* 网络：下拉选已有 + 「填写代理」按钮 */
+  const pxOpts='<option value="auto">直连</option>'+
+    PROXIES.map(p=>'<option value="'+esc(p.proxyId)+'">'+esc(p.name)+
+      ' — '+esc(p.type)+(p.localPort?' 本地:'+esc(p.localPort):'')+'</option>').join('');
+
+  openSheet(
+    '<h2>新建环境<button class="close" onclick="closeSheet()">×</button></h2>'+
+    '<div class="fg"><label>App</label><input value="'+esc(app?app.label:pkg)+
+      '" disabled><div class="hint mono">'+esc(pkg)+'</div></div>'+
+    '<div class="fg"><label>机型指纹</label><select id="f_model">'+fpOpts+'</select>'+
+      '<div class="hint">每个环境一套全新独立指纹：IMEI / MAC / AndroidID / Serial / Build 全字段自洽</div></div>'+
+
+    '<div class="fg"><label>定位</label>'+
+      '<div style="display:flex;gap:7px">'+
+        '<select id="f_geo" style="flex:1">'+geoOpts+'</select>'+
+        '<button class="g" style="flex:0 0 auto" onclick="newEnvPickGeo()">🗺 选点</button>'+
+      '</div><div class="hint" id="f_geo_hint">点「选点」可在高德地图上拖到任意位置新建定位</div></div>'+
+
+    '<div class="fg"><label>网络</label>'+
+      '<div style="display:flex;gap:7px">'+
+        '<select id="f_proxy" style="flex:1">'+pxOpts+'</select>'+
+        '<button class="g" style="flex:0 0 auto" onclick="newEnvEditProxy()">填代理</button>'+
+      '</div><div class="hint">代理走 iptables 重定向到本机端口，需要手机上有透明代理在监听</div></div>'+
+
+    '<div class="fg"><label>备注（账号标签）</label>'+
+      '<input id="f_note" placeholder="如：主号 / 小号1" maxlength="60"></div>'+
+    '<button style="width:100%;padding:13px" onclick="doCreate(\''+esc(pkg)+'\')">创建干净环境</button>'
+  );
+  NEWENV_PKG=pkg;
+}
+
+let NEWENV_PKG=null;
+
+/* 新建环境 → 地图选点 → 回来自动选中刚建的那个 */
+async function newEnvPickGeo(){
+  await reloadGeos();
+  openGeoPicker('new',{
+    onPick:gid=>{
+      // 用户直接点「用这个」
+      newEnvBack(gid,null);
+    }
+  });
+  // 保存成功时 openGeoPicker 会重建面板，这里改成保存后回调选中
+  GEO_PICK_BACK=(gid)=>{ newEnvBack(gid,null); };
+}
+
+/* 保存完定位，回到「新建环境」面板并选中它 */
+function newEnvBack(geoId,proxyId){
+  if(!NEWENV_PKG)return;
+  newEnv(NEWENV_PKG).then(()=>{
+    if(geoId&&document.getElementById('f_geo')){
+      const sel=document.getElementById('f_geo');
+      if([...sel.options].some(o=>o.value===geoId)) sel.value=geoId;
+    }
+    if(proxyId&&document.getElementById('f_proxy')){
+      const sel=document.getElementById('f_proxy');
+      if([...sel.options].some(o=>o.value===proxyId)) sel.value=proxyId;
+    }
+  });
+}
+
+let GEO_PICK_BACK=null;
+let PROXY_PICK_BACK=null;
+
+async function newEnvEditProxy(){
+  const r=await api('/proxy/list');
+  if(r.ok)PROXIES=r.items||[];
+  PROXY_PICK_BACK=gid=>newEnvBack(null,gid);
+  openProxyEditor(null,gid=>newEnvBack(null,gid));
+}
+
+async function doCreate(pkg){
+  const b={
+    pkg,
+    fpModel:document.getElementById('f_model').value,
+    geoId:document.getElementById('f_geo').value,
+    proxyId:document.getElementById('f_proxy').value,
+    note:document.getElementById('f_note').value.trim()
+  };
+  msg('创建中…');
+  const d=await post('/env/create',b);
+  if(d.ok){
+    closeSheet(); APPS_LOADED=false;
+    msg('已创建 · '+(d.env.fpId||''),'s');
+    go('envs',pkg);
+  }else msg('创建失败：'+(d.message||d.error),'e');
+}
+
+/* ---------- 动作 ---------- */
+async function doActivate(id){
+  msg('切换中，可能要几秒…');
+  const d=await post('/env/activate',{envId:id});
+  if(d.ok){
+    const b=d.breakdown||{};
+    msg('已切到 '+id.slice(-6)+' · 共'+d.costMs+'ms（存档'+b.save+' 换入'+b.swap+' 指纹'+b.fingerprint+')','s');
+  }else msg('切换失败：'+(d.message||d.error),'e');
+  const p=(document.getElementById('view').innerHTML, CUR_PKG);
+  if(TAB==='envs'&&CUR) go('envs',CUR);
+  else if(TAB==='detail') go('detail',id);
+}
+
+async function doSnapshot(id){
+  msg('保存中…');
+  const d=await post('/env/snapshot',{envId:id,level:0});
+  if(d.ok) msg('已保存 '+Math.round((d.bytes||0)/1024)+' KB','s');
+  else msg('保存失败：'+(d.message||d.error),'e');
+  go('envs',CUR);
+}
+
+async function doDelete(id,isActive){
+  let tip='删除环境 '+id+'\n\n该环境的全部数据与快照会一并删除，无法恢复。';
+  if(isActive){
+    tip='⚠ 这个环境正在生效\n\n删除后会同时清空该 App 的真实数据目录（当前登录态会一起没），\n并且停用当前指纹与定位。App 下次打开是全新未登录状态。\n\n确定删除？';
+  }
+  if(!confirm(tip))return;
+  const d=await post('/env/delete',{envId:id});
+  if(d.ok){
+    msg(d.dataWiped?'已删除，App 数据已清空':'已删除','s');
+    APPS_LOADED=false;
+    go('envs',CUR&&CUR.indexOf('e_')!==0?CUR:null);
+  } else msg('删除失败：'+(d.message||d.error),'e');
+}
+
+async function doClone(id){
+  msg('复制中…');
+  const d=await post('/env/clone',{envId:id,withData:1});
+  if(d.ok){msg('已复制为新环境 '+d.envId.slice(-6),'s');APPS_LOADED=false;go('envs',CUR)}
+  else msg('复制失败：'+(d.message||d.error),'e');
+}
+
+async function editEnv(id){
+  const d=await api('/env?envId='+encodeURIComponent(id));
+  if(!d.ok){msg('读取失败','e');return}
+  const e=d.env;
+  EDIT_ENV_ID=id;
+  if(!GEOS.length){
+    const r=await api('/geo/list'); if(r.ok){GEOS=r.items||[];markPresets()}
+  }
+  if(!PROXIES.length){
+    const r=await api('/proxy/list'); if(r.ok)PROXIES=r.items||[]
+  }
+  const geoOpts=GEOS.map(g=>'<option value="'+esc(g.geoId)+'"'+
+    (g.geoId===e.geoId?' selected':'')+'>'+esc(g.name)+
+    (g.lat?' — '+esc(g.lat)+','+esc(g.lng):'')+'</option>').join('');
+  const pxOpts='<option value="auto"'+(e.proxyId==='auto'?' selected':'')+'>直连</option>'+
+    PROXIES.map(p=>'<option value="'+esc(p.proxyId)+'"'+
+    (p.proxyId===e.proxyId?' selected':'')+'>'+esc(p.name)+' — '+esc(p.type)+
+    (p.localPort?' 本地:'+esc(p.localPort):'')+'</option>').join('');
+
+  openSheet('<h2>编辑环境<button class="close" onclick="closeSheet()">×</button></h2>'+
+    '<div class="fg"><label>备注（账号标签）</label>'+
+      '<input id="e_note" value="'+esc(e.note||'')+'" placeholder="主号 / 小号1" maxlength="60"></div>'+
+
+    '<div class="fg"><label>定位</label>'+
+      '<div style="display:flex;gap:7px">'+
+        '<select id="e_geo" style="flex:1"><option value="">不改变</option>'+geoOpts+'</select>'+
+        '<button class="g" style="flex:0 0 auto" onclick="editEnvPickGeo(\''+esc(e.geoId)+'\')">🗺 选点</button>'+
+      '</div></div>'+
+
+    '<div class="fg"><label>网络</label>'+
+      '<div style="display:flex;gap:7px">'+
+        '<select id="e_proxy" style="flex:1">'+pxOpts+'</select>'+
+        '<button class="g" style="flex:0 0 auto" onclick="editEnvEditProxy()">填代理</button>'+
+      '</div></div>'+
+
+    '<button style="width:100%;padding:13px" onclick="saveEdit(\''+esc(id)+'\')">保存</button>');
+}
+
+let EDIT_ENV_ID=null;
+
+async function editEnvPickGeo(curGeoId){
+  await reloadGeos();
+  const g=(GEOS||[]).find(x=>x.geoId===curGeoId);
+  openGeoPicker(g?'edit':'new',{geo:g||null});
+  GEO_PICK_BACK=gid=>{
+    // 直接选完就用：调 setopt
+    post('/env/setopt',{envId:EDIT_ENV_ID,geoId:gid}).then(r=>{
+      if(r.ok){msg('定位已改为 '+gid,'s');go('detail',EDIT_ENV_ID)}
+      else msg('修改失败：'+(r.message||r.error),'e');
+    });
+  };
+}
+
+async function editEnvEditProxy(){
+  const r=await api('/proxy/list');
+  if(r.ok)PROXIES=r.items||[];
+  openProxyEditor(null,gid=>{
+    post('/env/setopt',{envId:EDIT_ENV_ID,proxyId:gid}).then(x=>{
+      if(x.ok){msg('代理已改为 '+gid,'s');go('detail',EDIT_ENV_ID)}
+      else msg('修改失败：'+(x.message||x.error),'e');
+    });
+  });
+}
+
+async function saveEdit(id){
+  const b={envId:id,note:document.getElementById('e_note').value.trim()};
+  const g=document.getElementById('e_geo').value;
+  const p=document.getElementById('e_proxy').value;
+  if(g) b.geoId=g;
+  if(p) b.proxyId=p;
+  const d=await post('/env/setopt',b);
+  if(d.ok){closeSheet();msg('已保存','s');go('detail',id)}
+  else msg('保存失败：'+(d.message||d.error),'e');
+}
+
+async function fpResetEnv(id){
+  const d=await post('/env/setopt',{envId:id});
+  if(!d.ok){msg('先切到该环境再换指纹','e');return}
+  const r=await post('/fp/reset');
+  if(r.ok) msg('已生成新指纹，已生效','s');
+  else msg('换指纹失败','e');
+  go('detail',id);
+}
+
+/* ---------- 启动 ---------- */
+(async function(){
+  ping(); setInterval(ping,5000);
+  const d=await api('/device');
+  if(d.ok) DEV=d.device;
+  ping();
+  go('apps');
+})();
+
+/* 兼容：详情返回时回到该 pkg 的环境列表 */
+function goEnvsOf(envId){go('envs',CUR_PKG)}
+</script></body></html>

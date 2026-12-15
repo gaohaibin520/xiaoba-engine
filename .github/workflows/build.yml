@@ -1,0 +1,133 @@
+name: build
+
+on:
+  push:
+    branches: [main, master]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  # 第一道闸：ui.h 必须与 web/index.html 同步。
+  # 这个坑很容易踩 —— 改了界面但没跑 gen_ui.py，二进制里的界面就不变。
+  check-ui:
+    name: 检查 ui.h 是否与网页同步
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: gen_ui.py --check
+        run: |
+          python tools/gen_ui.py --check
+
+  # 第二道闸：零警告编译 aarch64 静态二进制
+  build:
+    name: 编译 daemon (arm64 静态)
+    runs-on: ubuntu-latest
+    needs: check-ui
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 装 NDK r27
+        run: |
+          NDK_ZIP=android-ndk-r27-linux.zip
+          curl -sSL -o /tmp/$NDK_ZIP \
+            https://dl.google.com/android/repository/$NDK_ZIP
+          sudo mkdir -p /opt/ndk
+          sudo unzip -q /tmp/$NDK_ZIP -d /opt/ndk
+          ls /opt/ndk
+
+      - name: 编译
+        env:
+          NDK: /opt/ndk/android-ndk-r27
+        run: |
+          chmod +x daemon/build.sh
+          sh daemon/build.sh 2>&1 | tee build.log
+
+      - name: 检查零警告
+        run: |
+          if grep -qiE '\bwarning:' build.log; then
+            echo "::error::编译出现警告，提交前必须清零"
+            grep -iE '\bwarning:' build.log
+            exit 1
+          fi
+          echo "无警告"
+
+      - name: 记录产物大小
+        run: |
+          SIZE=$(stat -c %s module/bin/xiaoba-daemon)
+          echo "二进制 $SIZE 字节"
+          # 静态 aarch64 二进制超过 1MB 说明 LTO/gc-sections 出问题了，提醒一下
+          if [ "$SIZE" -gt 1048576 ]; then
+            echo "::warning::二进制超过 1MB，检查 -Os / -flto / --gc-sections"
+          fi
+
+      - name: 上传产物
+        uses: actions/upload-artifact@v4
+        with:
+          name: xiaoba-daemon-arm64
+          path: module/bin/xiaoba-daemon
+          retention-days: 14
+
+  # 第三道闸：打包能出合法 zip（权限位对、关键文件在）
+  package:
+    name: 打包模块 zip
+    runs-on: ubuntu-latest
+    needs: build
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: 取回编译产物
+        uses: actions/download-artifact@v4
+        with:
+          name: xiaoba-daemon-arm64
+          path: module/bin
+
+      - name: 拷进模块 payload 并打包
+        run: |
+          cp module/bin/xiaoba-daemon module-b/payload/bin/xiaoba-daemon
+          VER=$(grep '^version=' module-b/module.prop | cut -d= -f2)
+          echo "版本 $VER"
+          python tools/pack_module.py "$VER" | tee pack.log
+          # pack_module.py 自检不过会返回非 0，这里再兜一层
+          if grep -q 'MISSING' pack.log; then
+            echo "::error::打包缺少关键文件"
+            exit 1
+          fi
+
+      - name: 上传 zip
+        uses: actions/upload-artifact@v4
+        with:
+          name: xiaoba-module-zip
+          path: dist/*.zip
+          retention-days: 30
+
+  # 打 tag 时自动建 Release
+  release:
+    name: 发布 Release
+    runs-on: ubuntu-latest
+    needs: package
+    if: startsWith(github.ref, 'refs/tags/v')
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: xiaoba-module-zip
+          path: dist
+
+      - name: 建 Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*.zip
+          generate_release_notes: true
+          body: |
+            装法见 [INSTALL.md](INSTALL.md)。
+
+            关键验证数据见 [README.md](README.md#真机验证记录)。

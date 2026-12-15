@@ -1,0 +1,40 @@
+# ---------- 编译产物 ----------
+# 二进制不进仓库：CI/本地按 build.sh 自己编，避免仓库膨胀和跨环境不一致
+*.o
+*.a
+*.so
+*.exe
+daemon/test/t_*
+!daemon/test/*.c
+
+# 模块里打包用的二进制副本（由 build.sh 生成后拷进来）
+module-b/payload/bin/xiaoba-daemon
+module/bin/xiaoba-daemon
+module/xiaoba-cli
+module-b/payload/xiaoba-cli
+
+# ---------- 产物 ----------
+dist/*.zip
+dist/_ex/
+dist/engine/
+
+# ---------- 编辑器 / 系统 ----------
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+*.swp
+*~
+
+# ---------- Python ----------
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# ---------- 本地临时 ----------
+*.log
+*.tmp
+/tmp/
+/.tmp/
