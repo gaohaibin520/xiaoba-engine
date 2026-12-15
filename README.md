@@ -1,8 +1,33 @@
 # Xiaoba 环境引擎 v2.2.4
 
+[![build](https://github.com/REPO_OWNER/xiaoba-engine/actions/workflows/build.yml/badge.svg)](https://github.com/REPO_OWNER/xiaoba-engine/actions/workflows/build.yml)
+[![license](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![platform](https://img.shields.io/badge/platform-Android%2012%2B%20arm64-green.svg)](#支持的设备)
+[![size](https://img.shields.io/badge/binary-459%20KB-lightgrey.svg)](#为什么是这套设计)
+
 Android 上的「干净环境 → 全新指纹 → 登录 → 保存 → 一键还原」引擎。
 
 C 写的单二进制 daemon，静态编译 459 KB，常驻内存 512 KB，实测环境切换 85~315 ms。
+
+---
+
+## 快速开始
+
+```sh
+# 1. 装模块（KernelSU / Magisk 任一）
+#    从 Releases 下载 xiaoba-engine-module-2.2.4.zip，管理器里「从本地安装」
+
+# 2. 打开界面
+#    KernelSU → 模块 → Xiaoba 卡片上的【操作】按钮
+#    或者在浏览器开 http://127.0.0.1:9377
+
+# 3. 用
+#    选 App → 新建环境（选机型 / 拖地图选定位 / 填代理）→ 创建
+#    → 正常登录 App → 回到界面点「保存」
+#    → 想换号就点「切换到此环境」
+```
+
+装完不用重启，开机自启默认已开。详见 [INSTALL.md](INSTALL.md)。
 
 ---
 
