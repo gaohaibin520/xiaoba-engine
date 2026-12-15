@@ -57,7 +57,16 @@ jobs:
 
       - name: 记录产物大小
         run: |
-          SIZE=$(stat -c %s module/bin/xiaoba-daemon)
+          # build.sh 写到 ../module/bin/，但那个目录在 .gitignore 里
+          # （二进制不入库），CI 上 checkout 后不存在，要先建。
+          mkdir -p module/bin
+          BIN=module/bin/xiaoba-daemon
+          if [ ! -f "$BIN" ]; then
+            echo "::error::编译产物不存在：$BIN"
+            ls -la module/ 2>/dev/null || true
+            exit 1
+          fi
+          SIZE=$(stat -c %s "$BIN")
           echo "二进制 $SIZE 字节"
           # 静态 aarch64 二进制超过 1MB 说明 LTO/gc-sections 出问题了，提醒一下
           if [ "$SIZE" -gt 1048576 ]; then
