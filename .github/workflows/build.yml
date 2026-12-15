@@ -42,30 +42,38 @@ jobs:
       - name: 编译
         env:
           NDK: /opt/ndk/android-ndk-r27
+          HOST: linux-x86_64
         run: |
           chmod +x daemon/build.sh
+          # 不要在这里 tee | ... 之后就算了 —— 管道会把 build.sh 的退出码吃掉，
+          # 编译失败也照样往下走。用 PIPESTATUS 把它捞回来。
+          set -o pipefail
           sh daemon/build.sh 2>&1 | tee build.log
 
       - name: 检查零警告
         run: |
+          # 先确认产物在。之前 build.sh 里 $CC 路径写死成 windows-x86_64，
+          # 在 ubuntu 上 command not found，日志里自然没有 warning，
+          # 「零警告」这一关就假阳性通过了。产物存在才有资格谈警告。
+          # 备注：module/bin 在 .gitignore 里（二进制不入库），
+          # 新 checkout 上不存在，build.sh 自己会 mkdir -p。
+          BIN=module/bin/xiaoba-daemon
+          if [ ! -f "$BIN" ]; then
+            echo "::error::编译产物不存在：$BIN"
+            echo "--- build.log ---"
+            cat build.log || true
+            exit 1
+          fi
           if grep -qiE '\bwarning:' build.log; then
             echo "::error::编译出现警告，提交前必须清零"
             grep -iE '\bwarning:' build.log
             exit 1
           fi
-          echo "无警告"
+          echo "无警告，产物已生成"
 
       - name: 记录产物大小
         run: |
-          # build.sh 写到 ../module/bin/，但那个目录在 .gitignore 里
-          # （二进制不入库），CI 上 checkout 后不存在，要先建。
-          mkdir -p module/bin
           BIN=module/bin/xiaoba-daemon
-          if [ ! -f "$BIN" ]; then
-            echo "::error::编译产物不存在：$BIN"
-            ls -la module/ 2>/dev/null || true
-            exit 1
-          fi
           SIZE=$(stat -c %s "$BIN")
           echo "二进制 $SIZE 字节"
           # 静态 aarch64 二进制超过 1MB 说明 LTO/gc-sections 出问题了，提醒一下
